@@ -50,6 +50,20 @@ Feature: Refusal of calendars and days that cannot be reached
     Then I should see "Open calendar"
     And I should not see "Calendar not available."
 
+  Scenario: A calendar that has not started yet is reachable with its days locked
+    Given the following "local_eventcalendar > calendars" exist:
+      | name              | forcehide | startdate   | enddate      | enddisplaydate |
+      | Upcoming calendar | 0         | ##+5 days## | ##+10 days## | ##+30 days##   |
+    And the following "local_eventcalendar > days" exist:
+      | calendar          | daynumber | opendate    |
+      | Upcoming calendar | 1         | ##+5 days## |
+    When I am on the "Upcoming calendar" "local_eventcalendar > Calendar" page logged in as "student"
+    Then I should see "Upcoming calendar"
+    And I should not see "Calendar not available."
+    And I should see "Subscribe to notifications"
+    And I am on the "Upcoming calendar > 1" "local_eventcalendar > Day" page
+    And I should see "This box is not available yet"
+
   Scenario: A manager can still open a day of a hidden calendar
     When I am on the "Hidden calendar > 1" "local_eventcalendar > Day" page logged in as "admin"
     Then I should see "Hidden calendar"

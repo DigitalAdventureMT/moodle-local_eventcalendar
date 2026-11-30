@@ -150,10 +150,14 @@ if (empty($displayedcalendars)) {
             $adminextras .= html_writer::div($topicons, 'position-absolute local-eventcalendar-corner-tr');
 
             // Bottom left corner: a single grey badge.
+            // The eye tells whether users can see the calendar now: it is crossed both when the calendar
+            // is hidden by hand and when its automatic deactivation date is over, also before the scheduled
+            // task sets the "Hide" flag. The reason is in the Status column of the management page.
+            // The access rules are not considered, as they depend on the user.
             // Moodle names the eye icons after the available action, not the current
             // state: t/hide (open eye) is used for the visible state and t/show
             // (crossed eye) for the hidden state.
-            $ishidden = (bool) $calendaritem->get('forcehide');
+            $ishidden = !$calendaritem->is_visible();
             $eyeicon = $ishidden
                 ? $OUTPUT->pix_icon('t/show', get_string('calendarhidden', 'local_eventcalendar'))
                 : $OUTPUT->pix_icon('t/hide', get_string('calendarvisible', 'local_eventcalendar'));

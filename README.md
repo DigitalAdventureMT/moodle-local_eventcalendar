@@ -79,7 +79,7 @@ Use the [issue tracker](https://github.com/DigitalAdventureMT/moodle-local_event
 
 ## Feature details
 
-- **Calendars**: created from a template, with calculated dates (fixed, algorithmic such as Easter, or from a lookup table for lunar festivities), or custom. Manual and date-based visibility, automatic hiding after the end date, progressive unlocking of the boxes, configurable weekly rest day.
+- **Calendars**: created from a template, with calculated dates (fixed, algorithmic such as Easter, or from a lookup table for lunar festivities), or custom. Manual visibility, automatic hiding after the end date (a calendar that is not hidden can be opened before it starts, with its boxes locked), progressive unlocking of the boxes, configurable weekly rest day.
 - **Days**: HTML content written freely or chosen from the content pack of the template, icon taken from the icon set of the calendar, notification title and body chosen from the notification set, internal notes and progress status. Each day can be previewed, and its email and notification can be sent to yourself for testing.
 - **Graphics**: the site logo, a preloaded banner and an optional preloaded header/footer pair for each calendar.
 - **Access rules**: for each calendar, groups of conditions combined with OR, with conditions combined with AND inside each group. Available conditions: system role and system cohort. Without rules the calendar is visible to everyone. A scheduled task alerts the managers when a condition refers to an item that no longer exists.
