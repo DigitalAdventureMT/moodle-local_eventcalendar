@@ -35,6 +35,7 @@ use local_eventcalendar\local\template_repository;
 use local_eventcalendar\local\calendar_manager;
 use local_eventcalendar\local\access_rules;
 use local_eventcalendar\local\publish_snippets;
+use local_eventcalendar\local\bootstrap;
 
 require_login();
 
@@ -250,11 +251,21 @@ switch ($action) {
                 get_string('actions', 'local_eventcalendar'),
             ];
 
-            $statuslabels = [
-                'hidden_manual' => get_string('statushiddenmanual', 'local_eventcalendar'),
+            // The status column shows two independent pieces of information as two badges:
+            // - the phase, from the dates only (not started, running, ended);
+            // - the visibility for users, from the "Hide" flag and the automatic deactivation date.
+            // A calendar can therefore be "Not started yet" and "Visible" at the same time: users can open it
+            // and see the days still locked. The per-user access rules are not part of this column, they have
+            // their own column.
+            $phaselabels = [
                 'not_started' => get_string('statusnotstarted', 'local_eventcalendar'),
-                'expired' => get_string('statusexpired', 'local_eventcalendar'),
+                'running' => get_string('statusrunning', 'local_eventcalendar'),
+                'ended' => get_string('statusexpired', 'local_eventcalendar'),
+            ];
+            $visibilitylabels = [
                 'visible' => get_string('statusvisible', 'local_eventcalendar'),
+                'hidden_manual' => get_string('statushiddenmanual', 'local_eventcalendar'),
+                'expired' => get_string('statusnotvisible', 'local_eventcalendar'),
             ];
 
             $dialogs = [];
@@ -269,7 +280,16 @@ switch ($action) {
                     $templatelabel = $template ? format_string($template->name) : s($templatekey);
                 }
 
-                $statuslabel = $statuslabels[$calendaritem->get_visibility_status()];
+                // Only the visible state is highlighted; the other states share the neutral style, the
+                // text of the badge telling them apart.
+                $visibility = $calendaritem->get_visibility_status();
+                $statuslabel = html_writer::span(
+                    $phaselabels[$calendaritem->get_date_phase()],
+                    bootstrap::badge('secondary') . ' me-1 mr-1'
+                ) . html_writer::span(
+                    $visibilitylabels[$visibility],
+                    bootstrap::badge($visibility === 'visible' ? 'success' : 'secondary')
+                );
 
                 // The calendar page as users see it, in a new window; managers also see hidden calendars and
                 // locked days.

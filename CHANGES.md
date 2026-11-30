@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0
+
+- A calendar that is not hidden can be opened before its start date: users see the boxes still locked and can subscribe to the notifications in advance. The visibility now depends only on the "Hide" setting and on the automatic deactivation date.
+- The Status column of the calendar management page shows two pieces of information: the phase of the calendar from its dates (not started yet, running, ended) and whether users can see it.
+- In the calendar list, the eye icon shown to managers tells whether users can see the calendar, also when the deactivation date is over and the scheduled task has not hidden it yet.
+- The help of "Hide" and "Progressive unlock" explains that, with the progressive unlock disabled, the content of the boxes can be read before the start date.
+- For add-ons: `calendar::get_visibility_status()` no longer returns `not_started`; the new `calendar::get_date_phase()` returns the phase from the dates.
+
 ## 2.1.0
 
 Fixes from the security and code review of 2.0.0.

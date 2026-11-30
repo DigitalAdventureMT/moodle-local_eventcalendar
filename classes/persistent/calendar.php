@@ -315,26 +315,22 @@ class calendar extends \core\persistent {
     /**
      * Returns the visibility status, which also explains why a calendar is not visible.
      *
+     * The visibility depends only on the manual "Hide" flag and on the automatic deactivation date.
+     * The start date is deliberately not considered: a calendar that is not hidden can be opened
+     * before it starts, so users see the grid with the days still locked and can subscribe to the
+     * notifications in advance. The days themselves stay closed until their unlock date (see
+     * is_day_open()), so nothing of the content is anticipated when the progressive unlock is on.
+     * Whether the calendar has started is a separate piece of information, see get_date_phase().
+     *
      * @param \stdClass|null $vieweruser Viewer; null for the current user ($USER).
-     * @return string One of 'hidden_manual', 'not_started', 'expired', 'visible'.
+     * @return string One of 'hidden_manual', 'expired', 'visible'.
      */
     public function get_visibility_status(?\stdClass $vieweruser = null): string {
         if ($this->get('forcehide')) {
             return 'hidden_manual';
         }
 
-        $now = time();
-
-        // The start is a single global instant, the same for everyone.
-        $startdate = $this->get('startdate');
-        if ($startdate > 0 && $now < $startdate) {
-            return 'not_started';
-        }
-
-        // The end depends on the viewer: the calendar stays visible until the enddisplaydate day
-        // is over in the viewer's timezone, so it never disappears before the end of the local day.
-        $enddisplaydate = $this->get('enddisplaydate');
-        if ($enddisplaydate > 0 && $now > $this->get_local_expiry($enddisplaydate, $vieweruser)) {
+        if ($this->is_expired($vieweruser)) {
             return 'expired';
         }
 
@@ -342,28 +338,56 @@ class calendar extends \core\persistent {
     }
 
     /**
+     * Returns the phase of the calendar according to its dates only.
+     *
+     * The phase ignores the manual "Hide" flag, so administrators can read the date state and the
+     * visibility as two separate pieces of information (for example a calendar that is running but
+     * hidden by hand, or visible but not started yet).
+     *
+     * The start is a single global instant, the same for everyone; the end follows the viewer's
+     * timezone, like the visibility (see is_expired()).
+     *
+     * @param \stdClass|null $vieweruser Viewer for the expiry calculation; null for the current user ($USER).
+     * @return string One of 'not_started', 'running', 'ended'.
+     */
+    public function get_date_phase(?\stdClass $vieweruser = null): string {
+        $startdate = $this->get('startdate');
+        if ($startdate > 0 && time() < $startdate) {
+            return 'not_started';
+        }
+
+        if ($this->is_expired($vieweruser)) {
+            return 'ended';
+        }
+
+        return 'running';
+    }
+
+    /**
      * Tells whether the current date is inside the configured window (startdate/enddisplaydate).
      *
-     * It ignores the manual forcehide flag, so administrators can see the date state and the
-     * manual visibility as two separate pieces of information.
+     * Shortcut on get_date_phase(); like that method it ignores the manual forcehide flag.
      *
      * @param \stdClass|null $vieweruser Viewer for the expiry calculation; null for the current user ($USER).
      * @return bool
      */
     public function is_within_active_dates(?\stdClass $vieweruser = null): bool {
-        $now = time();
+        return $this->get_date_phase($vieweruser) === 'running';
+    }
 
-        $startdate = $this->get('startdate');
-        if ($startdate > 0 && $now < $startdate) {
-            return false;
-        }
-
+    /**
+     * Tells whether the automatic deactivation date is over for a viewer.
+     *
+     * The calendar stays available until the enddisplaydate day is over in the viewer's timezone,
+     * so it never disappears before the end of the local day. Shared by the visibility and the
+     * date phase, so that the two always agree on when a calendar ends.
+     *
+     * @param \stdClass|null $vieweruser Viewer; null for the current user ($USER).
+     * @return bool
+     */
+    private function is_expired(?\stdClass $vieweruser = null): bool {
         $enddisplaydate = $this->get('enddisplaydate');
-        if ($enddisplaydate > 0 && $now > $this->get_local_expiry($enddisplaydate, $vieweruser)) {
-            return false;
-        }
-
-        return true;
+        return $enddisplaydate > 0 && time() > $this->get_local_expiry($enddisplaydate, $vieweruser);
     }
 
     /**

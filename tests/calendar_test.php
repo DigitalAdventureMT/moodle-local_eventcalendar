@@ -53,14 +53,37 @@ final class calendar_test extends \advanced_testcase {
         $future = $this->generator()->create_calendar(['startdate' => time() + DAYSECS]);
         $expired = $this->generator()->create_calendar(['enddisplaydate' => $today - 5 * DAYSECS]);
 
+        // The start date does not affect the visibility: a calendar not started yet can be opened,
+        // with its days still locked.
         $this->assertSame('visible', $visible->get_visibility_status());
         $this->assertSame('hidden_manual', $hidden->get_visibility_status());
-        $this->assertSame('not_started', $future->get_visibility_status());
+        $this->assertSame('visible', $future->get_visibility_status());
         $this->assertSame('expired', $expired->get_visibility_status());
 
         $this->assertTrue($visible->is_visible());
+        $this->assertTrue($future->is_visible());
+        $this->assertFalse($hidden->is_visible());
         $this->assertFalse($expired->is_visible());
+    }
+
+    public function test_date_phase(): void {
+        $today = \local_eventcalendar_generator::utc_midnight(time());
+
+        $running = $this->generator()->create_calendar();
+        $hidden = $this->generator()->create_calendar(['forcehide' => 1]);
+        $future = $this->generator()->create_calendar(['startdate' => time() + DAYSECS]);
+        $expired = $this->generator()->create_calendar(['enddisplaydate' => $today - 5 * DAYSECS]);
+
+        // The phase depends only on the dates, also for a calendar hidden by hand.
+        $this->assertSame('running', $running->get_date_phase());
+        $this->assertSame('running', $hidden->get_date_phase());
+        $this->assertSame('not_started', $future->get_date_phase());
+        $this->assertSame('ended', $expired->get_date_phase());
+
+        $this->assertTrue($running->is_within_active_dates());
         $this->assertTrue($hidden->is_within_active_dates());
+        $this->assertFalse($future->is_within_active_dates());
+        $this->assertFalse($expired->is_within_active_dates());
     }
 
     public function test_progressive_unlock(): void {
